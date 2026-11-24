@@ -1,0 +1,38 @@
+#FRONTEND
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.vite/
+Frontend/public/images/
+# Env
+Frontend/.env
+Frontend/.env.*
+
+#BACKEND
+Backend/node_modules/
+Backend/dist/
+Backend/build/
+Backend/coverage/
+Backend/src/public/uploads/img
+# Env
+Backend/.env
+Backend/.env.*
+
+# DEPENDENCIAS
+.pnpm-store/
+pnpm-debug.log*
+
+#LOGS
+*.log
+
+# IDE 
+.vscode/
+.idea/
+*.swp
+
+# SISTEMA
+.DS_Store
+Thumbs.db
+
+# DOCUMENTACION PRIVADA DE SEGURIDAD
+README_SEGURIDAD.md
+README.md
