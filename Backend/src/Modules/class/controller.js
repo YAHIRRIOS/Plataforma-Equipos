@@ -1,3 +1,5 @@
+import { json } from "express";
+
 export class ClassController {
   constructor(classService, storageProvider) {
     this.classService = classService;
@@ -41,4 +43,21 @@ export class ClassController {
       res.status(400).json({ error: e.message });
     }
   };
+  addStudent = async (req, res) => {
+
+    try {
+      const userId = req.user.id
+      const { code } = req.body
+      if (!userId) return res.status(401).json({ message: "Necesitas iniciar sesion primero" })
+      if (!code) return res.status(400).json({ message: "Código de clase requerido" })
+
+      await this.classService.joinByCode(code, userId)
+      res.status(200).json({ message: "Estudiante agregado correctamente" })
+
+    } catch (e) {
+      res.status(400).json({ message: e.message || "Error al agregar estudiante a la clase" })
+    }
+
+  }
 }
+

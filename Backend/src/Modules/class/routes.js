@@ -8,5 +8,5 @@ export const classRouter = Router();
 
 classRouter.post('/', verifyToken, upload.single('image'), validateClass, classController.create);
 classRouter.get('/', verifyToken, classController.getClasses);
-
+classRouter.post('/join', verifyToken, classController.addStudent);
 export default classRouter;

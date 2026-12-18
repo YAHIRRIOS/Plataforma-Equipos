@@ -29,115 +29,83 @@ export class UserService {
     }
 
 
-    sendRecoveryPassword = async (email, ip) => {
 
-        const user = await this.userRepository.findByEmail(email)
+    sendRecoveryPassword = async (email) => {
+
+        const user = await this.userRepository.findByEmail(email);
 
         if (!user) {
-            return
+            return;
         }
 
-        const now = new Date()
+        const now = new Date();
 
-        const ONE_MINUTE = 60 * 1000
-        const THIRTY_MINUTES = 30 * 60 * 1000
+        const ONE_MINUTE = 60 * 1000;
+        const THIRTY_MINUTES = 30 * 60 * 1000;
 
-        // Límite por usuario
-        const MAX_ATTEMPTS = 5
-
-        // Límite por IP
-        const IP_MAX_ATTEMPTS = 10
-        const IP_WINDOW = 30 * 60 * 1000
-
-        // RATE LIMIT POR IP
-        let rateLimit = await this.passwordResetRateLimitRepository.findByIp(ip)
-
-        // Crear registro de IP si no existe
-        if (!rateLimit) {
-
-            rateLimit = await this.passwordResetRateLimitRepository.create({
-                    ip,
-                    attempts: 0,
-                    windowStartedAt: now
-                })
-        }
-
-        // COMPROBAR VENTANA DE IP
-        const elapsedIp = now.getTime() - rateLimit.windowStartedAt.getTime()
-
-
-        if (elapsedIp >= IP_WINDOW) {
-
-            rateLimit.attempts = 0
-            rateLimit.windowStartedAt = now
-
-            await this.passwordResetRateLimitRepository.save(rateLimit)
-        }
+        // Límite de solicitudes por usuario
+        const MAX_ATTEMPTS = 5;
 
         // COMPROBAR BLOQUEO DEL USUARIO
         if (user.resetBlockedUntil && user.resetBlockedUntil > now) {
 
-            const remainingMs = user.resetBlockedUntil.getTime() - now.getTime()
-            const remainingMinutes = Math.ceil(remainingMs / 60000)
+            const remainingMs = user.resetBlockedUntil.getTime() - now.getTime();
+            const remainingMinutes = Math.ceil(remainingMs / 60000);
 
-            throw new Error(`Has alcanzado el límite de solicitudes. Inténtalo nuevamente en ${remainingMinutes} minutos.`)
+            throw new Error(
+                `Has alcanzado el límite de solicitudes. Inténtalo nuevamente en ${remainingMinutes} minutos.`
+            );
         }
 
-        // REINICIAR BLOQUEO DEL USUARIO
+        // REINICIAR BLOQUEO DEL USUARIO SI YA EXPIRÓ
         if (user.resetBlockedUntil && user.resetBlockedUntil <= now) {
-            user.resetAttempts = 0
-            user.resetBlockedUntil = null
+            user.resetAttempts = 0;
+            user.resetBlockedUntil = null;
         }
 
-        // COMPROBAR 1 MINUTO
+        // COMPROBAR INTERVALO MÍNIMO DE UN MINUTO
         if (user.lastResetRequest) {
 
-            const elapsed = now.getTime() - user.lastResetRequest.getTime()
-            
+            const elapsed = now.getTime() - user.lastResetRequest.getTime();
+
             if (elapsed < ONE_MINUTE) {
 
-                const remainingMs = ONE_MINUTE - elapsed
-                const remainingSeconds = Math.ceil(remainingMs / 1000)
+                const remainingMs = ONE_MINUTE - elapsed;
+                const remainingSeconds = Math.ceil(remainingMs / 1000);
 
-                throw new Error(`Debes esperar ${remainingSeconds} segundos antes de pedir otro código.`)
+                throw new Error(
+                    `Debes esperar ${remainingSeconds} segundos antes de pedir otro código.`
+                );
             }
         }
-        
-        // INTENTOS DEL USUARIO
-        const attempts = user.resetAttempts || 0
 
-        // GENERAR CÓDIGO
-        const resetCode = generarCodigo()
+        // OBTENER INTENTOS DEL USUARIO
+        const attempts = user.resetAttempts || 0;
 
-        const expiration = new Date( Date.now() + 10 * 60 * 1000 )
+        // GENERAR CÓDIGO DE RECUPERACIÓN
+        const resetCode = generarCodigo();
 
+        const expiration = new Date(now.getTime() + 10 * 60 * 1000);
 
-        user.resetCode = resetCode
-        user.codeExpiration = expiration
+        // ACTUALIZAR INFORMACIÓN DEL USUARIO
+        user.resetCode = resetCode;
+        user.codeExpiration = expiration;
+        user.resetAttempts = attempts + 1;
+        user.lastResetRequest = now;
 
-        user.resetAttempts = attempts + 1
-
-        user.lastResetRequest = now
-
-        // QUINTO INTENTO DEL USUARIO
+        // BLOQUEAR AL USUARIO AL ALCANZAR EL QUINTO INTENTO
         if (user.resetAttempts >= MAX_ATTEMPTS) {
-            user.resetBlockedUntil = new Date(now.getTime() + THIRTY_MINUTES)
+            user.resetBlockedUntil = new Date(now.getTime() + THIRTY_MINUTES);
         }
 
-        // INCREMENTAR IP DE FORMA ATÓMICA
-        const updatedRateLimit = await this.passwordResetRateLimitRepository.incrementIfAllowed(ip,IP_MAX_ATTEMPTS)
-
-        if (!updatedRateLimit) {
-            throw new Error('Has alcanzado el límite de solicitudes desde esta IP. Inténtalo nuevamente más tarde.')
-        }
         // GUARDAR USUARIO
-        await user.save()
+        await user.save();
 
         // ENVIAR CORREO
         const mailOptions = {
             from: config.transporter.user,
             to: email,
-            subject: 'Codigo de recuperacion',
+            subject: 'Código de recuperación',
             html: `
             <div style="font-family: Arial, sans-serif; padding: 20px;">
                 <h2>Recuperación de Contraseña</h2>
@@ -149,38 +117,37 @@ export class UserService {
                     Este código expirará en 10 minutos.
                 </p>
             </div>
-            `
-        }
+        `
+        };
 
-
-        await transporter.sendMail(mailOptions)
+        await transporter.sendMail(mailOptions);
     }
 
 
     updatePassword = async (code, newPassword) => {
-        
-        const user = await this.userRepository.findByResetCode(code)
-        if(!user) { throw new Error ('Codigo invalido') }
 
-        if(!user.codeExpiration || user.codeExpiration < new Date() ){
-            throw new Error ('El codigo a expirado')
+        const user = await this.userRepository.findByResetCode(code)
+        if (!user) { throw new Error('Codigo invalido') }
+
+        if (!user.codeExpiration || user.codeExpiration < new Date()) {
+            throw new Error('El codigo a expirado')
         }
         const saltRounds = Number(config.secret.salt);
         const hashedPassword = await bcrypt.hash(newPassword, saltRounds)
-        
+
         user.password = hashedPassword
         user.resetCode = null
         user.codeExpiration = null
 
         await user.save()
-        return { message: 'Contraseña actualizada correctamente'}
+        return { message: 'Contraseña actualizada correctamente' }
 
     }
-    updateUserInformation = async (userId, name, email, password) =>{
-        if(!userId) {throw new Error("No se recibio Id")}
-        
+    updateUserInformation = async (userId, name, email, password) => {
+        if (!userId) { throw new Error("No se recibio Id") }
+
         const user = await this.userRepository.findById(userId);
-        if (!user) {  throw new Error('Usuario no encontrado') }
+        if (!user) { throw new Error('Usuario no encontrado') }
 
         if (!await bcrypt.compare(password, user.password)) {
             throw new Error('Contraseña incorrecta')

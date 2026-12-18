@@ -20,7 +20,7 @@ const passwordResetLimiter = createRateLimiter({
 router.post('/', validateCreateUser, userController.createUser);
 
 // Envio del correo con el codigo para reestablecer la contraseña
-router.post('/password-recovery', validateRecoveryEmail, userController.sendRecoveryCode);
+router.post('/password-recovery', passwordResetLimiter, validateRecoveryEmail, userController.sendRecoveryCode);
 
 // Actualizacion de la contraseña
 router.post('/password-reset', passwordResetLimiter, validatePasswordReset, userController.updatePassword);

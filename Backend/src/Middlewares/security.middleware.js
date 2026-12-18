@@ -35,7 +35,7 @@ export const rejectNoSqlOperators = (req, res, next) => {
 };
 
 // Rate limiter en memoria por IP para endpoints sensibles
-export const createRateLimiter = ({ windowMs, max, message }) => {
+export const createRateLimiter = ({ windowMs, max = 5, message }) => {
   const hits = new Map();
 
   return (req, res, next) => {

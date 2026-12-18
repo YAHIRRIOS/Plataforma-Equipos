@@ -18,7 +18,7 @@ export class ClassRepository {
     async findByCode(code) {
         return await this.classModel.findOne({ code });
     }
-    
+
     async findByOwner(ownerId) {
         return await this.classModel.find({ owner: ownerId }).populate('owner', 'name email')
     }
@@ -52,6 +52,25 @@ export class ClassRepository {
         });
 
         return !!classroom;
+    }
+
+    async classes(userId) {
+        return await this.classModel.find({
+            students: userId
+        });
+    }
+
+
+    async addStudentToClass(classId, studentId) {
+        return await this.classModel.findByIdAndUpdate(
+            classId,
+            {
+                $addToSet: {
+                    students: studentId
+                }
+            },
+            { new: true }
+        )
     }
 }
 

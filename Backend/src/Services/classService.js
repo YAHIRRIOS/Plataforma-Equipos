@@ -1,8 +1,9 @@
 import { generateRandomCode } from '../utils/generateCodeClass.js'
 
 export class ClassService {
-    constructor(classRepository) {
+    constructor(classRepository, userRespository) {
         this.classRepository = classRepository
+        this.userRespository = userRespository
     }
 
     async create(data, ownerId) {
@@ -21,11 +22,31 @@ export class ClassService {
 
         return await this.classRepository.create({ ...data, owner: ownerId, code })
     }
-    async getClasses(owrnerId) {
-        if (!owrnerId) throw new Error('Se requiere el id del usuario')
-        return await this.classRepository.findByOwner(owrnerId)
+    async getClasses(ownerId) {
+        if (!ownerId) throw new Error('Se requiere el id del usuario')
+        return await this.classRepository.findByOwner(ownerId)
     }
-    async joinByCode(owner, code){
-        
+    async joinByCode(code, studentId) {
+
+        if (!code || typeof code !== 'string' || !code.trim()) {
+
+            throw new Error('Se requiere un código de la clase valido')
+        }
+        if (!studentId) throw new Error('Se requiere un estudiante')
+
+        const classroom = await this.classRepository.findByCode(code.trim())
+        if (!classroom) throw new Error('La clase con el codigo proporcionado no existe')
+
+        const user = await this.userRespository.findById(studentId)
+        if (!user) throw new Error('El usuario que se quiere agregar no existe')
+
+        if (classroom.owner.toString() === studentId.toString()) {
+            throw new Error('Eres el propietario de esta clase')
+        }
+
+
+        await this.classRepository.addStudentToClass(classroom._id, studentId)
+
+        await classroom.save();
     }
 }

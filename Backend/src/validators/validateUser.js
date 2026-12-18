@@ -9,7 +9,7 @@ const emailRule = () =>
     .notEmpty().withMessage('El email es obligatorio')
     .isLength({ max: 100 }).withMessage('El email es demasiado largo')
     .isEmail().withMessage('Debe ser un email válido')
-    .normalizeEmail();
+    .normalizeEmail({ gmail_remove_dots: false });
 
 const passwordRule = (field = 'password') =>
   body(field)

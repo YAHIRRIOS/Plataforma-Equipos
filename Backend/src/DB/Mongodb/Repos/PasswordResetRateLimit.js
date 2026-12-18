@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import PasswordResetRateLimit from '../Models/passwordResetRateLimitSchema.js'
 
 export class PasswordResetRateLimitRepository {
@@ -19,7 +20,7 @@ export class PasswordResetRateLimitRepository {
         return await PasswordResetRateLimit.findOneAndUpdate(
             {
                 ip,
-                attempts: { $lt: maxAttempts }
+                attempts: mongoose.trusted({ $lt: maxAttempts })
             },
             {
                 $inc: {
