@@ -22,9 +22,9 @@ export class ClassService {
 
         return await this.classRepository.create({ ...data, owner: ownerId, code })
     }
-    async getClasses(ownerId) {
-        if (!ownerId) throw new Error('Se requiere el id del usuario')
-        return await this.classRepository.findByOwner(ownerId)
+    async getClasses(userId) {
+        if (!userId) throw new Error('Se requiere el id del usuario')
+        return await this.classRepository.findUserClasses(userId)
     }
     async joinByCode(code, studentId) {
 

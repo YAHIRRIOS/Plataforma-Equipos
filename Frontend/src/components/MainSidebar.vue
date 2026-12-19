@@ -2,7 +2,8 @@
   <div class="sidebar">
 
     <div class="logout">
-      <button @click="logout" class="logout-button"><font-awesome-icon icon="right-from-bracket" class="logout-icon"></font-awesome-icon></button>
+      <button @click="logout" class="logout-button"><font-awesome-icon icon="right-from-bracket"
+          class="logout-icon"></font-awesome-icon></button>
     </div>
 
     <div class="logo">
@@ -25,7 +26,7 @@
               <font-awesome-icon icon="chalkboard-teacher" class="mini-icon" />
               Crear Clase
             </router-link>
-            <router-link to="#" @click="open = false">
+            <router-link to="/classes/join" @click="open = false">
               <font-awesome-icon icon="users-rectangle" class="mini-icon" />
               Unirse a equipo
             </router-link>
@@ -91,6 +92,7 @@ const logout = async () => {
 }
 
 onMounted(() => { window.addEventListener('click', handleClickOut); });
+
 onBeforeUnmount(() => { window.removeEventListener('click', handleClickOut); });
 </script>
 
@@ -103,10 +105,12 @@ onBeforeUnmount(() => { window.removeEventListener('click', handleClickOut); });
 .logout-icon {
   color: red;
 }
-.logout-button{
+
+.logout-button {
   background: none;
   border: none;
 }
+
 .sidebar {
   background: #ffffff;
   width: 260px;

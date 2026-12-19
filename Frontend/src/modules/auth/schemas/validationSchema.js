@@ -6,7 +6,7 @@ export const schemaEmail = yup.object({
     .email('Correo no válido')
     .required('El correo es obligatorio')
     .min(5, 'El correo es muy corto')
-    .max(30, 'El correo es muy largo')
+    .max(100, 'El correo es muy largo')
 });
 
 export const schemaAuth = yup.object({
@@ -15,7 +15,7 @@ export const schemaAuth = yup.object({
     .email('Correo no válido')
     .required('El correo es obligatorio')
     .min(5, 'El correo es muy corto')
-    .max(30, 'El correo es muy largo'),
+    .max(100, 'El correo es muy largo'),
 
   password: yup
     .string()

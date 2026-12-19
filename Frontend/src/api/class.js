@@ -9,9 +9,12 @@ export const apiCreateClass = async (formData) => {
   }
 }
 
+export const apiJoinClass = async (formData) => {
+  return await api.post('/class/join', formData)
 
+}
 
 export const apigetClasses = async () => {
-    const get = await api.get('/class')
-    return get
+  const get = await api.get('/class')
+  return get
 }
